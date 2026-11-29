@@ -4,9 +4,17 @@
  */
 #include "matrix.h"
 
+#include <cmath>
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
+
+namespace {
+
+/// Порог, ниже которого определитель считается нулевым.
+constexpr double kEpsilon = 1e-12;
+
+}  // namespace
 
 Matrix create_matrix(int rows, int cols) {
     if (rows <= 0 || cols <= 0) {
@@ -110,4 +118,27 @@ Matrix matrix_from_array(double* data, int rows, int cols) {
         }
     }
     return result;
+}
+
+Matrix solve_2x2(Matrix a, Matrix b) {
+    if (a.rows != 2 || a.cols != 2) {
+        throw std::invalid_argument("Coefficient matrix must be 2x2");
+    }
+    if (b.rows != 2 || b.cols != 1) {
+        throw std::invalid_argument("Right-hand side must be a 2x1 column");
+    }
+
+    const double determinant = a.data[0][0] * a.data[1][1] - a.data[0][1] * a.data[1][0];
+    if (std::fabs(determinant) < kEpsilon) {
+        throw std::domain_error("System is degenerate: determinant is zero");
+    }
+
+    // Метод Крамера: неизвестные — отношение определителей матриц с заменённым столбцом.
+    const double determinant_x = b.data[0][0] * a.data[1][1] - a.data[0][1] * b.data[1][0];
+    const double determinant_y = a.data[0][0] * b.data[1][0] - b.data[0][0] * a.data[1][0];
+
+    Matrix solution = create_matrix(2, 1);
+    solution.data[0][0] = determinant_x / determinant;
+    solution.data[1][0] = determinant_y / determinant;
+    return solution;
 }
