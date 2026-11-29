@@ -101,3 +101,46 @@ TEST(MatrixTest, FromArrayCopiesValues) {
 TEST(MatrixTest, FromArrayRejectsNullPointer) {
     EXPECT_THROW(matrix_from_array(nullptr, 2, 2), std::invalid_argument);
 }
+
+TEST(MatrixTest, Solve2x2NormalCase) {
+    // 2x + 3y = 8, 5x + y = 7  ->  x = 1, y = 2
+    double coefficients[4] = {2.0, 3.0, 5.0, 1.0};
+    double free_terms[2] = {8.0, 7.0};
+
+    Matrix a = matrix_from_array(coefficients, 2, 2);
+    Matrix b = matrix_from_array(free_terms, 2, 1);
+    Matrix x = solve_2x2(a, b);
+
+    EXPECT_EQ(x.rows, 2);
+    EXPECT_EQ(x.cols, 1);
+    EXPECT_DOUBLE_EQ(x.data[0][0], 1.0);
+    EXPECT_DOUBLE_EQ(x.data[1][0], 2.0);
+
+    free_matrix(a);
+    free_matrix(b);
+    free_matrix(x);
+}
+
+TEST(MatrixTest, Solve2x2RejectsDegenerateSystem) {
+    // Строки пропорциональны, определитель равен нулю.
+    double coefficients[4] = {1.0, 2.0, 2.0, 4.0};
+    double free_terms[2] = {3.0, 6.0};
+
+    Matrix a = matrix_from_array(coefficients, 2, 2);
+    Matrix b = matrix_from_array(free_terms, 2, 1);
+
+    EXPECT_THROW(solve_2x2(a, b), std::domain_error);
+
+    free_matrix(a);
+    free_matrix(b);
+}
+
+TEST(MatrixTest, Solve2x2RejectsWrongShape) {
+    Matrix a = create_matrix(3, 3);
+    Matrix b = create_matrix(3, 1);
+
+    EXPECT_THROW(solve_2x2(a, b), std::invalid_argument);
+
+    free_matrix(a);
+    free_matrix(b);
+}
